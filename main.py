@@ -4,8 +4,9 @@ from fastapi.responses import StreamingResponse
 import base64, os, asyncio
 from services.assistant_service import (
     process_image, format_order, speech_to_text,
-    get_history, client, instructions_agent1, VECTOR_STORE_ID
+    get_history, reset_history, client, instructions_agent1, VECTOR_STORE_ID
 )
+
 from openai.types.responses import ResponseTextDeltaEvent
 
 app = FastAPI()
@@ -97,13 +98,18 @@ async def chat_image(
 
 
 @app.post("/chat/confirm")
-async def confirm_order(last_response: str = Form(...)):
+async def confirm_order(
+    last_response: str = Form(...),
+    session_id: str = Form(default="default")   
+):
     try:
         formatted = format_order(last_response)
+        reset_history(session_id)               
         return {"status": "confirmed", "pedido": formatted.dict()}
     except Exception as e:
         print("Error en /chat/confirm:", e)
         raise HTTPException(status_code=500, detail=str(e))
+
 
 
 @app.post("/chat/audio")
